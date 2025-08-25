@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USF Bulls Assistant - Interactive Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #00a651 0%, #004225 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            padding: 1rem 2rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .chat-container {
+            height: 110vh; 
+            display: flex;
+            flex-direction: column;
+            max-width: 1000px;
+            margin: 2rem auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            width: 95%;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            background: #f8f9fa;
+            scroll-behavior: smooth;
+            /* Enhanced scrollbar styling */
+            scrollbar-width: smooth;
+            scrollbar-color: #00a651 #e9ecef;
+        }
+        
+        /* Custom scrollbar for webkit browsers */
+        .messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+.messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.messages::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+}
+
+.messages::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
+
+        .message {
+            margin-bottom: 1.5rem;
+            animation: slideIn 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 80%;
+            padding: 1rem 1.5rem;
+            border-radius: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-top: 0.5rem;
+        }
+
+        /* Message Actions Styling */
+        .message-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+        .action-button:hover {
+        background: rgba(0, 166, 81, 0.2);
+        color: #00a651;
+        transform: translateY(-1px);
+        }
+
+        .message.user .message-actions {
+            justify-content: flex-end;
+        }
+
+        .message.bot .message-actions {
+            justify-content: flex-start;
+        }
+
+        .action-button {
+            background: rgba(0, 0, 0, 0.1);
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+            color: #666;
+            backdrop-filter: blur(5px);
+        }
+
+        .action-button:hover {
+            background: rgba(0, 166, 81, 0.2);
+            color: #00a651;
+            transform: translateY(-1px);
+        }
+
+        .message.user .action-button {
+            background: rgba(255, 255, 255, 0.8); /* stronger background */
+            color: #004225; /* dark green text for better contrast */
+            font-weight: 600;
+        }
+
+        /* Edit Mode Styling */
+        .edit-mode .message-content {
+            background: #fff3cd !important;
+            border: 2px solid #ffc107 !important;
+        }
+
+        .edit-container {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #ffc107;
+        }
+
+        .edit-input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 60px;
+            outline: none;
+        }
+
+        .edit-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .edit-button {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .edit-button.save {
+            background: #00a651;
+            color: white;
+        }
+
+        .edit-button.save:hover {
+            background: #007a3d;
+        }
+
+        .edit-button.cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        .edit-button.cancel:hover {
+            background: #5a6268;
+        }
+
+        /* Copy notification */
+        .copy-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #28a745;
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1000;
+            animation: fadeInOut 2s ease-in-out;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            20%, 80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* AI SUGGESTED BUTTONS STYLING */
+        .suggested-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            max-width: 85%;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .suggested-button {
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+            color: white;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 166, 81, 0.3);
+            white-space: nowrap;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .suggested-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 166, 81, 0.4);
+            background: linear-gradient(135deg, #007a3d 0%, #005a2d 100%);
+        }
+
+        .suggested-button:active {
+            transform: translateY(0);
+        }
+
+        .input-area {
+            padding: 1.5rem 2rem;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            /* Enhanced scrollbar for input */
+            scrollbar-width: thin;
+            scrollbar-color: #00a651 #e9ecef;
+        }
+
+        .message-input::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .message-input::-webkit-scrollbar-track {
+            background: #e9ecef;
+            border-radius: 10px;
+        }
+
+        .message-input::-webkit-scrollbar-thumb {
+            background: #00a651;
+            border-radius: 10px;
+        }
+
+        .message-input:focus {
+            border-color: #00a651;
+            box-shadow: 0 0 0 3px rgba(0, 166, 81, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 166, 81, 0.3);
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 166, 81, 0.4);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 1rem 1.5rem;
+            background: white;
+            border-radius: 20px;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            max-width: 70%;
+            margin-bottom: 1rem;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00a651;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .quick-actions-section {
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+
+        .quick-actions-section h3 {
+            text-align: center;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .quick-action {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .quick-action:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Services Section Styling */
+        .services-section {
+            background: white;
+            padding: 2rem;
+            margin: 2rem auto;
+            max-width: 1000px;
+            width: 95%;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .services-section h2 {
+            text-align: center;
+            color: #00a651;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .services-section > p {
+            text-align: center;
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+        }
+
+        .service-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 15px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            border-color: #00a651;
+        }
+
+        .service-card h3 {
+            color: #00a651;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .service-card p {
+            color: #333;
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+
+        .service-card strong {
+            color: #00a651;
+            font-weight: 600;
+        }
+
+        .service-card a {
+            display: inline-block;
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+            color: white;
+            text-decoration: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 166, 81, 0.3);
+        }
+
+        .service-card a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 166, 81, 0.4);
+        }
+
+        .message-content ul, .message-content ol {
+            margin: 0.5rem 0;
+            padding-left: 1.5rem;
+        }
+
+        .message-content li {
+            margin: 0.25rem 0;
+        }
+
+        .message-content strong {
+            color: #00a651;
+        }
+
+        .message-content a {
+            color: #00a651;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .message-content a:hover {
+            text-decoration: underline;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: rgba(40, 167, 69, 0.9);
+            color: white;
+        }
+
+        .connection-status.error {
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+        }
+
+        .ai-badge {
+            display: inline-block;
+            background: linear-gradient(45deg, #6c5ce7, #a29bfe);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+            opacity: 0.8;
+        }
+
+        .suggestions-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.5rem;
+            margin-bottom: 0.3rem;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                margin: 1rem;
+                height: calc(100vh - 2rem);
+                width: calc(100% - 2rem);
+            }
+
+            .services-section {
+                margin: 1rem;
+                width: calc(100% - 2rem);
+                padding: 1.5rem;
+            }
+
+            .services-section h2 {
+                font-size: 1.5rem;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .service-card {
+                padding: 1.2rem;
+            }
+
+            .service-card h3 {
+                font-size: 1.1rem;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+                gap: 0.75rem;
+            }
+
+            .quick-action {
+                font-size: 0.9rem;
+                padding: 0.8rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .header p {
+                font-size: 1rem;
+            }
+
+            .message-content {
+                max-width: 90%;
+            }
+
+            .suggested-buttons {
+                max-width: 95%;
+            }
+
+            .suggested-button {
+                font-size: 0.8rem;
+                padding: 0.5rem 0.8rem;
+                max-width: 180px;
+            }
+
+            .message-actions {
+                flex-wrap: wrap;
+                gap: 0.3rem;
+            }
+
+            .action-button {
+                font-size: 0.7rem;
+                padding: 0.3rem 0.6rem;
+            }
+        }
+
+        /* Loading animation for AI suggestions */
+        .suggestions-loading {
+            display: inline-block;
+            padding: 0.6rem 1rem;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #666;
+            margin-right: 0.5rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connectionStatus">🤖 AI Ready</div>
+    
+    <div class="header">
+        <h1>🐂 USF Bulls Assistant</h1>
+        <p>Your AI-powered campus companion with smart suggestions</p>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-area">
+            <div class="messages" id="messages">
+                <div class="message bot">
+                    <div class="message-content">
+                        <strong>Welcome to USF Bulls Assistant! 🐂</strong><br><br>
+                        I'm your AI-powered guide to the University of South Florida. I can help you with information about:
+                        <ul>
+                            <li><strong>Admissions</strong> - Requirements, deadlines, and application process</li>
+                            <li><strong>Academics</strong> - Programs, courses, and registration</li>
+                            <li><strong>Campus Life</strong> - Organizations, events, and activities</li>
+                            <li><strong>Student Services</strong> - Health, counseling, library, and support</li>
+                            <li><strong>Financial Aid</strong> - Scholarships, costs, and assistance</li>
+                            <li><strong>Housing & Dining</strong> - Residence halls and meal plans</li>
+                            <li><strong>Athletics</strong> - Sports teams and facilities</li>
+                        </ul>
+                        <br>Ask me anything about USF - I'll provide helpful answers and suggest related topics you might want to explore!
+                    </div>
+                    <div class="message-actions">
+                        <button class="action-button" onclick="copyMessage(this)">📋 Copy</button>
+                    </div>
+                    <div class="message-time" id="welcomeTime"></div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input 
+                    type="text" 
+                    class="message-input" 
+                    id="messageInput" 
+                    placeholder="Ask me anything about USF - I'll suggest related questions too!"
+                    maxlength="500"
+                >
+                <button class="send-button" id="sendButton" onclick="sendMessage()">
+                    Send 🚀
+                </button>
+            </div>
+        </div>
+
+        <div class="quick-actions-section">
+            <h3>🎯 Popular Topics to Get Started</h3>
+            <div class="quick-actions">
+                <button class="quick-action" onclick="sendQuickMessage('What are the admission requirements and deadlines for USF?')">
+                    📝 Admissions & Requirements
+                </button>
+                <button class="quick-action" onclick="sendQuickMessage('Tell me about academic programs, course registration, and degree requirements')">
+                    📚 Academics & Programs
+                </button>
+                <button class="quick-action" onclick="sendQuickMessage('What are the housing options, meal plans, and dining locations at USF?')">
+                    🏠 Housing & Dining
+                </button>
+                <button class="quick-action" onclick="sendQuickMessage('Help me with financial aid, scholarships, tuition costs, and payment options')">
+                    💰 Financial Aid & Costs
+                </button>
+                <button class="quick-action" onclick="sendQuickMessage('Tell me about student services, campus resources, and support programs')">
+                    🤝 Student Services & Support
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <section class="services-section">
+        <h2>✨ USF Services Directory</h2>
+        <p>Direct contact information for key departments and support services at USF.</p>
+        <div class="card-grid">
+            <div class="service-card">
+                <h3>📚 Admissions Office</h3>
+                <p><strong>Email:</strong> admissions@usf.edu</p>
+                <p><strong>Phone:</strong> (813) 974-3350</p>
+                <p><strong>Location:</strong> Student Services Building (SVC) 1st floor</p>
+                <a href="https://admissions.usf.edu" target="_blank">Visit Site →</a>
+            </div>
+            <div class="service-card">
+                <h3>🍽️ Dining Services</h3>
+                <p><strong>Email:</strong> dining@usf.edu</p>
+                <p><strong>Phone:</strong> (813) 974-4499</p>
+                <p><strong>Hours:</strong> Varies by location</p>
+                <a href="https://www.usf.edu/campus-life/housing-dining.aspx" target="_blank">Visit Site →</a>
+            </div>
+            <div class="service-card">
+                <h3>💸 Financial Aid Office</h3>
+                <p><strong>Email:</strong> finaid@usf.edu</p>
+                <p><strong>Phone:</strong> (813) 974-4700</p>
+                <p><strong>Location:</strong> Student Services Building (SVC) 2nd floor</p>
+                <a href="https://usf.edu/finaid" target="_blank">Visit Site →</a>
+            </div>
+            <div class="service-card">
+                <h3>📚 USF Tampa Library</h3>
+                <p><strong>Email:</strong> library@usf.edu</p>
+                <p><strong>Phone:</strong> (813) 974-2729</p>
+                <p><strong>Hours:</strong> Mon-Thu 7:30 AM - 2:00 AM</p>
+                <a href="https://lib.usf.edu" target="_blank">Visit Site →</a>
+            </div>
+            <div class="service-card">
+                <h3>🧠 Counseling Center</h3>
+                <p><strong>Emergency:</strong> (813) 974-2831</p>
+                <p><strong>Crisis Line:</strong> 24/7 Available</p>
+                <p><strong>Services:</strong> Individual & group counseling</p>
+                <a href="https://www.usf.edu/student-affairs/counseling-center/" target="_blank">Visit Site →</a>
+            </div>
+            <div class="service-card">
+                <h3>🏥 Student Health Services</h3>
+                <p><strong>Phone:</strong> (813) 974-2331</p>
+                <p><strong>Hours:</strong> Mon-Fri 8:00 AM - 5:00 PM</p>
+                <p><strong>Services:</strong> Primary care, pharmacy, urgent care</p>
+                <a href="https://www.usf.edu/student-affairs/student-health-services/" target="_blank">Visit Site →</a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        
+        // Dynamic API base URL - works for both local and Azure deployment
+        const API_BASE_URL = window.location.origin + '/api';
+        
+        // Generate session ID
+        function generateSessionId() {
+            return 'session_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        }
+
+        let sessionId = generateSessionId();
+        let messageCounter = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('welcomeTime').textContent = new Date().toLocaleTimeString();
+            
+            // Enter key support
+            document.getElementById('messageInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Update connection status
+            updateConnectionStatus();
+        });
+
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.innerHTML = '🤖 AI Ready';
+            statusEl.className = 'connection-status connected';
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        function sendSuggestedMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        // Copy message functionality
+        function copyMessage(button) {
+            const messageContent = button.closest('.message').querySelector('.message-content');
+            let textToCopy = messageContent.innerText || messageContent.textContent;
+            
+            // Clean up the text
+            textToCopy = textToCopy.replace(/\n\s*\n/g, '\n\n').trim();
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showCopyNotification('✅ Message copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+                showCopyNotification('❌ Failed to copy message');
+            });
+        }
+
+        // Edit message functionality
+        function editMessage(button) {
+            const messageDiv = button.closest('.message');
+            const messageContent = messageDiv.querySelector('.message-content');
+            const originalText = messageContent.innerText || messageContent.textContent;
+            
+            // Create edit interface
+            messageDiv.classList.add('edit-mode');
+            
+            const editContainer = document.createElement('div');
+            editContainer.className = 'edit-container';
+            editContainer.innerHTML = `
+                <textarea class="edit-input" placeholder="Edit your message...">${originalText}</textarea>
+                <div class="edit-actions">
+                    <button class="edit-button save" onclick="saveEdit(this)">💾 Save</button>
+                    <button class="edit-button cancel" onclick="cancelEdit(this)">❌ Cancel</button>
+                </div>
+            `;
+            
+            messageDiv.appendChild(editContainer);
+            
+            // Hide action buttons during edit
+            const actionButtons = messageDiv.querySelector('.message-actions');
+            if (actionButtons) actionButtons.style.display = 'none';
+            
+            // Focus on textarea
+            editContainer.querySelector('.edit-input').focus();
+        }
+
+        function saveEdit(button) {
+            const messageDiv = button.closest('.message');
+            const editContainer = button.closest('.edit-container');
+            const newText = editContainer.querySelector('.edit-input').value.trim();
+
+            if (!newText) return;
+
+            // Update the message content in the UI
+            const messageContent = messageDiv.querySelector('.message-content');
+            messageContent.innerHTML = newText.replace(/\n/g, '<br>');
+
+            // Clean up edit mode
+            messageDiv.classList.remove('edit-mode');
+            editContainer.remove();
+
+            // Show action buttons again
+            const actionButtons = messageDiv.querySelector('.message-actions');
+            if (actionButtons) actionButtons.style.display = 'flex';
+
+            showCopyNotification('✅ Message updated!');
+
+            // 🔁 Remove the old bot response directly after this user message
+            const nextSibling = messageDiv.nextElementSibling;
+            if (nextSibling && nextSibling.classList.contains('message') && nextSibling.dataset.role === 'bot') {
+                nextSibling.remove();
+            }
+
+            // 🔁 Send edited message to bot
+            sendEditedMessage(newText);
+        }
+
+        async function sendEditedMessage(editedMessage) {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.style.display = 'block';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: editedMessage,
+                        sessionId: sessionId
+                    })
+                });
+
+                const data = await response.json();
+                typingIndicator.style.display = 'none';
+
+                if (data.response) {
+                    addMessage(data.response, 'bot', data.suggestedButtons || []);
+                }
+            } catch (err) {
+                typingIndicator.style.display = 'none';
+                addMessage("❌ Something went wrong while resending your message.", 'bot');
+            }
+        }
+
+        function cancelEdit(button) {
+            const messageDiv = button.closest('.message');
+            const editContainer = button.closest('.edit-container');
+            
+            // Clean up edit mode
+            messageDiv.classList.remove('edit-mode');
+            editContainer.remove();
+            
+            // Show action buttons again
+            const actionButtons = messageDiv.querySelector('.message-actions');
+            if (actionButtons) actionButtons.style.display = 'flex';
+        }
+
+        function showCopyNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'copy-notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 2000);
+        }
+
+        // Function to remove edit buttons from all previous user messages
+        function removeEditButtonsFromPreviousMessages() {
+            const allUserMessages = document.querySelectorAll('.message.user');
+            allUserMessages.forEach(messageDiv => {
+                const actionsDiv = messageDiv.querySelector('.message-actions');
+                if (actionsDiv) {
+                    const editButton = actionsDiv.querySelector('button[onclick*="editMessage"]');
+                    if (editButton) {
+                        editButton.remove();
+                    }
+                }
+            });
+        }
+
+        // Fix 1: Proper scrolling function
+        function scrollToBottom() {
+            const messagesContainer = document.getElementById('messages');
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 50);
+        }
+
+        // Fix 2: Updated addMessage function with proper scrolling and edit button management
+        function addMessage(content, sender, suggestions = []) {
+            const messagesContainer = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.dataset.role = sender;
+            
+            const messageId = `msg_${++messageCounter}`;
+            messageDiv.id = messageId;
+            
+            // Format content for display
+            let formattedContent = content;
+            if (typeof content === 'string') {
+                formattedContent = content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/\n/g, '<br>');
+            }
+            
+            // Remove edit buttons from previous user messages before adding new one
+            if (sender === 'user') {
+                removeEditButtonsFromPreviousMessages();
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">${formattedContent}</div>
+                <div class="message-actions">
+                    <button class="action-button" onclick="copyMessage(this)">📋 Copy </button>
+                    ${sender === 'user' ? '<button class="action-button" onclick="editMessage(this)">✏️ Edit </button>' : ''}
+                </div>
+                <div class="message-time">${new Date().toLocaleTimeString()}</div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            
+            // Add AI suggestions if provided
+            if (sender === 'bot' && suggestions && suggestions.length > 0) {
+                const suggestionsLabel = document.createElement('div');
+                suggestionsLabel.className = 'suggestions-label';
+                suggestionsLabel.textContent = '💡 You might also want to ask:';
+                
+                const suggestionsContainer = document.createElement('div');
+                suggestionsContainer.className = 'suggested-buttons';
+                
+                suggestions.forEach(suggestion => {
+                    const button = document.createElement('button');
+                    button.className = 'suggested-button';
+                    button.textContent = suggestion;
+                    button.onclick = () => sendSuggestedMessage(suggestion);
+                    suggestionsContainer.appendChild(button);
+                });
+                
+                messageDiv.appendChild(suggestionsLabel);
+                messageDiv.appendChild(suggestionsContainer);
+            }
+            
+            // Force scroll to bottom after DOM update
+            scrollToBottom();
+        }
+
+        // Fix 3: Better error handling in sendMessage
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Clear input and disable send button
+            input.value = '';
+            const sendButton = document.getElementById('sendButton');
+            sendButton.disabled = true;
+            sendButton.textContent = 'Sending...';
+            
+            // Add user message
+            addMessage(message, 'user');
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        sessionId: sessionId
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                // Hide typing indicator
+                hideTypingIndicator();
+                
+                // Add AI response
+                if (data.response) {
+                    addMessage(data.response, 'bot', data.suggestedButtons || []);
+                } else {
+                    throw new Error('No response received from server');
+                }
+                
+                // Update connection status to success
+                const statusEl = document.getElementById('connectionStatus');
+                statusEl.innerHTML = '🤖 AI Ready';
+                statusEl.className = 'connection-status connected';
+                
+            } catch (error) {
+                console.error('Error sending message:', error);
+                
+                // Hide typing indicator
+                hideTypingIndicator();
+                
+                // Show error message to user
+                addMessage(
+                    `❌ Connection Error: ${error.message}. Please check if your server is running on port 3000.`,
+                    'bot'
+                );
+                
+                // Update connection status to error
+                const statusEl = document.getElementById('connectionStatus');
+                statusEl.innerHTML = '⚠️ Server Error';
+                statusEl.className = 'connection-status error';
+            }
+            
+            // Re-enable send button
+            sendButton.disabled = false;
+            sendButton.textContent = 'Send 🚀';
+        }
+
+        // Fix 4: Updated typing indicator functions with proper scrolling
+        function showTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            indicator.style.display = 'block';
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            indicator.style.display = 'none';
+        }
+
+    </script>
+</body>
+</html>
